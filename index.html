@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Furor Musical</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0b0b0b;color:#fff;text-align:center;margin:0;padding:0}
+h1,h2,h3{margin:10px}
+.hidden{display:none}
+.teams{display:flex;justify-content:space-around;margin:15px 0}
+.team{width:40%;padding:15px;border-radius:12px;opacity:.4;transition:.3s}
+.active{opacity:1;box-shadow:0 0 25px gold}
+.red{background:#b30000}
+.blue{background:#0033cc}
+.score{font-size:56px}
+button{padding:12px 18px;margin:5px;font-size:16px;border-radius:8px;cursor:pointer}
+#challenge{font-size:26px;margin:20px;min-height:90px}
+#timer{font-size:42px;margin:10px}
+#turn{font-size:22px;color:gold}
+#round{font-size:20px;margin:5px;color:#0ff}
+iframe{margin-top:10px}
+.tv{animation:flash .5s ease-in-out 2}
+@keyframes flash{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+</style>
+</head>
+<body><div id="startScreen">
+<h1>🎤 FUROR MUSICAL 🎶</h1>
+<p>Equipos</p>
+<input id="redName" placeholder="Equipo Rojo" />
+<input id="blueName" placeholder="Equipo Azul" />
+<br><br>
+<button onclick="startGame()">🔥 EMPEZAR FUROR 🔥</button>
+</div><div id="gameScreen" class="hidden">
+<h1>¡FUROR!</h1>
+<div id="round">Ronda 1</div>
+<div id="turn"></div><div class="teams">
+<div class="team red active" id="redBox">
+<h2 id="redTeam"></h2>
+<div class="score" id="scoreRed">0</div>
+</div>
+<div class="team blue" id="blueBox">
+<h2 id="blueTeam"></h2>
+<div class="score" id="scoreBlue">0</div>
+</div>
+</div><div>
+<button onclick="challengeType('letra')">🎵 Letra</button>
+<button onclick="challengeType('tarareo')">🎤 Tarareo</button>
+<button onclick="challengeType('mimica')">💃 Mímica</button>
+<button onclick="startRapid()">🔥 Ronda rápida</button>
+</div><div>
+<button onclick="addPoint(1)">+1</button>
+<button onclick="addPoint(2)">+2</button>
+<button onclick="addPoint(3)">+3</button>
+<button onclick="fail()">❌ Fallo</button>
+<button onclick="steal()">🎯 Robo</button>
+<button onclick="penalty()">⚡ Penalización</button>
+</div><div id="timer"></div>
+<div id="challenge">Elige prueba</div>
+<hr style="margin:20px">
+<h3>🎬 Música aleatoria de YouTube</h3>
+<button onclick="randomYT()">▶️ Reproducir canción aleatoria</button>
+<div id="player"></div>
+</div><div id="finalScreen" class="hidden">
+<h1>🏆 GANADOR 🏆</h1>
+<h2 id="winner"></h2>
+<button onclick="location.reload()">Nueva partida</button>
+</div><audio id="sound" src="https://actions.google.com/sounds/v1/crowds/large_crowd_cheer.ogg"></audio>
+
+<script>
+let scoreRed=0,scoreBlue=0,current='red',round=1,timer;
+const frases=["¡ESO ES FUROR!","¡TE LA JUEGAS!","¡CAMBIO DE EQUIPO!","¡BRUTAL!","¡QUÉ TEMAZO!"];
+const retos={letra:["Continúa: 'Y nos dieron las diez…'","Sigue: '20 de abril del 90…'"],tarareo:["Tararea canción Disney","Tararea hit español"],mimica:["Imita a un cantante","Imita un grupo"]};
+const yts=["dQw4w9WgXcQ","3JZ_D3ELwOQ","L_jWHffIx5E","Zi_XLOBDo_Y"]; // IDs aleatorios
+
+function startGame(){
+document.getElementById('redTeam').innerText=redName.value||'Equipo Rojo';
+document.getElementById('blueTeam').innerText=blueName.value||'Equipo Azul';
+startScreen.classList.add('hidden');gameScreen.classList.remove('hidden');updateUI();loadState();}
+
+function updateUI(){turn.innerText=`Turno de ${current==='red'?redTeam.innerText:blueTeam.innerText}`;
+redBox.classList.toggle('active',current==='red');blueBox.classList.toggle('active',current==='blue');saveState();}
+
+function switchTurn(){current=current==='red'?'blue':'red';updateUI();}
+
+function challengeType(t){challenge.innerText=retos[t][Math.floor(Math.random()*retos[t].length)];}
+
+function addPoint(p){current==='red'?scoreRed+=p:scoreBlue+=p;document.getElementById('scoreRed').innerText=scoreRed;document.getElementById('scoreBlue').innerText=scoreBlue;effect();switchTurn();saveState();}
+
+function fail(){challenge.innerText='❌ Fallo';switchTurn();saveState();}
+
+function steal(){let stolen=Math.floor(Math.random()*3)+1;if(current==='red'){scoreRed+=stolen;scoreBlue-=stolen;if(scoreBlue<0)scoreBlue=0;}else{scoreBlue+=stolen;scoreRed-=stolen;if(scoreRed<0)scoreRed=0;}challenge.innerText=`🎯 Robo de ${stolen} puntos`;effect();switchTurn();saveState();}
+
+function penalty(){let lost=Math.floor(Math.random()*2)+1;if(current==='red'){scoreRed-=lost;if(scoreRed<0)scoreRed=0;}else{scoreBlue-=lost;if(scoreBlue<0)scoreBlue=0;}challenge.innerText=`⚡ Penalización de ${lost} puntos`;effect();switchTurn();saveState();}
+
+function startRapid(){let t=30;timer.innerText='⏱️ '+t;clearInterval(timer);timer=setInterval(()=>{t--;timer.innerText='⏱️ '+t;if(t<=0){clearInterval(timer);challenge.innerText='🔥 FIN RONDA RÁPIDA';effect();}},1000)}
+
+function nextRound(){round++;document.getElementById('round').innerText='Ronda '+round;if(round>3)final();}
+
+function final(){gameScreen.classList.add('hidden');finalScreen.classList.remove('hidden');winner.innerText=scoreRed>scoreBlue?redTeam.innerText:blueTeam.innerText;clearState();}
+
+function effect(){document.body.classList.add('tv');sound.play();challenge.innerText=frases[Math.floor(Math.random()*frases.length)];setTimeout(()=>document.body.classList.remove('tv'),400)}
+
+function randomYT(){const id=yts[Math.floor(Math.random()*yts.length)];player.innerHTML=`<iframe width='360' height='215' src='https://www.youtube.com/embed/${id}?autoplay=1' allow='autoplay'></iframe>`}
+
+function saveState(){localStorage.setItem('furor',JSON.stringify({scoreRed,scoreBlue,current,round}));}
+function loadState(){const s=JSON.parse(localStorage.getItem('furor'));if(s){scoreRed=s.scoreRed;scoreBlue=s.scoreBlue;current=s.current;round=s.round;document.getElementById('scoreRed').innerText=scoreRed;document.getElementById('scoreBlue').innerText=scoreBlue;document.getElementById('round').innerText='Ronda '+round;updateUI();}}
+function clearState(){localStorage.removeItem('furor');}
+</script></body>
+</html>
